@@ -1,100 +1,72 @@
 
 import axios from 'axios'
 
-/**
- * api.js - All HTTP calls to the Spring Boot backend.
- *
- * Features:
- * - Automatically attaches JWT token to requests.
- * - Handles expired JWT tokens.
- * - Does not redirect or refresh the page for failed login.
- * - Does not redirect or refresh the page for registration errors.
- * - Preserves existing API endpoints.
- */
+// Read backend URL from Vercel environment variable
+const API_BASE_URL = import.meta.env.VITE_API_URL
+
+if (!API_BASE_URL) {
+  throw new Error('VITE_API_URL is not configured')
+}
+
+console.log('CodeRank API URL:', API_BASE_URL)
 
 // Create Axios instance
 const api = axios.create({
-  baseURL: '',
+  baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json'
   },
   timeout: 30000
 })
 
-// Request interceptor
-// Automatically attaches JWT token to requests
+// Request interceptor - attach JWT token
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('coderank_token')
 
     if (token) {
-      config.headers['Authorization'] = `Bearer ${token}`
+      config.headers.Authorization = `Bearer ${token}`
     }
 
     return config
   },
-  (error) => {
-    return Promise.reject(error)
-  }
+  (error) => Promise.reject(error)
 )
 
-// Response interceptor
-// Handles unauthorized responses (401)
+// Response interceptor - handle unauthorized requests
 api.interceptors.response.use(
-  (response) => {
-    return response
-  },
+  (response) => response,
   (error) => {
-
     const status = error.response?.status
     const requestUrl = error.config?.url || ''
 
-    // Identify authentication requests
     const isAuthRequest =
       requestUrl.includes('/auth/login') ||
       requestUrl.includes('/auth/register')
 
-    // Handle expired or invalid JWT for protected API requests only
     if (status === 401 && !isAuthRequest) {
-
-      // Clear expired authentication data
       localStorage.removeItem('coderank_token')
       localStorage.removeItem('coderank_user')
 
-      // Redirect only if not already on login page
       if (window.location.pathname !== '/login') {
         window.location.replace('/login')
       }
     }
 
-    // Return error to the calling component
     return Promise.reject(error)
   }
 )
 
-// Authentication API calls
+// Authentication API
 export const authService = {
-
-  // POST /auth/register
-  // Request: { username, email, password }
   register: (data) => api.post('/auth/register', data),
-
-  // POST /auth/login
-  // Request: { username, password }
   login: (data) => api.post('/auth/login', data)
-
 }
 
-// Code Execution API calls
+// Code execution API
 export const executionService = {
-
-  // POST /api/execute
   execute: (data) => api.post('/api/execute', data),
-
-  // GET /api/executions/history
   getHistory: () => api.get('/api/executions/history')
-
 }
 
-// Export Axios instance
 export default api
