@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@CrossOrigin(origins = "https://coderank-beta.vercel.app")
 @RestController
 @RequestMapping("/api")
 public class ExecutionController {
