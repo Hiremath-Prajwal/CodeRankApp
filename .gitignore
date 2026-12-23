@@ -13,6 +13,9 @@ target/
 # IDE files
 .idea/
 .vscode/
+**/target/
+**/logs/
+**/.settings/
 
 # Logs
 *.log
